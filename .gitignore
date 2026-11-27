@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data (never commit)
+data/raw/*
+data/processed/*
+!data/README.md
+
+# ML artifacts
+mlruns/
+mlflow.db
+*.joblib
+*.pkl
+
+# Secrets and OS
+.env
+kaggle.json
+.DS_Store

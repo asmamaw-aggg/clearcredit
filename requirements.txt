@@ -1,0 +1,28 @@
+# Data and modelling
+pandas<3
+numpy
+scikit-learn
+xgboost
+shap
+joblib
+matplotlib
+
+# Experiment tracking and monitoring
+mlflow
+evidently
+
+# API
+fastapi
+uvicorn[standard]
+pydantic
+
+# Dashboard
+streamlit
+
+# Notebooks
+ipykernel
+
+# Quality
+pytest
+httpx
+ruff
