@@ -31,6 +31,7 @@ FEATURE_LABELS = {
     "DAYS_ID_PUBLISH": "Days since ID document last changed",
     "DAYS_LAST_PHONE_CHANGE": "Days since last phone number change",
     "DAYS_REGISTRATION": "Days since registration last changed",
+    "OWN_CAR_AGE": "Age of own car (years)",
 }
 
 
@@ -72,7 +73,7 @@ def _label(name: str) -> str:
 def _fmt(name: str, value) -> str:
     """Format a value for humans, depending on what kind of feature it is."""
     if pd.isna(value):
-        return "not available"
+        return "no car recorded" if name == "OWN_CAR_AGE" else "not available"
     if isinstance(value, str):
         return value
     if name.startswith("DAYS_") and name != "DAYS_EMPLOYED_ANOM":
