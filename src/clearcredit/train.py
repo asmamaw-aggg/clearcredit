@@ -45,6 +45,15 @@ def category_dtypes(reference: pd.DataFrame) -> dict:
     return {col: pd.CategoricalDtype(sorted(reference[col].dropna().unique())) for col in cols}
 
 
+def typical_values(reference: pd.DataFrame) -> dict:
+    """Median (numeric) or mode (text) for columns with no missing values in training."""
+    out = {}
+    for col in reference.columns[reference.notna().all()]:
+        s = reference[col]
+        out[col] = float(s.median()) if pd.api.types.is_numeric_dtype(s) else s.mode().iloc[0]
+    return out
+
+
 def to_category(frames: list[pd.DataFrame], dtypes: dict) -> list[pd.DataFrame]:
     return [f.astype(dtypes) for f in frames]
 
@@ -85,6 +94,7 @@ def main() -> None:
     X_fit, X_val, y_fit, y_val = train_test_split(
         X_train, y_train, test_size=c.VAL_SIZE, stratify=y_train, random_state=c.RANDOM_SEED
     )
+    defaults = typical_values(X_fit)
     dtypes = category_dtypes(X_fit)
     X_fit, X_val, X_test_x = to_category([X_fit, X_val, X_test], dtypes)
 
@@ -95,6 +105,7 @@ def main() -> None:
         "model": xgb,
         "feature_names": list(X_fit.columns),
         "category_dtypes": dtypes,
+        "defaults": defaults,
         "metrics": xgb_metrics,
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

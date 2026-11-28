@@ -44,6 +44,18 @@ def prepare(X: pd.DataFrame, bundle: dict) -> pd.DataFrame:
     return X.astype(bundle["category_dtypes"])
 
 
+def fill_defaults(X: pd.DataFrame, bundle: dict) -> tuple[pd.DataFrame, list[str]]:
+    """Fill columns that were never missing in training with typical values.
+
+    Returns the filled frame and the columns that had to be filled.
+    """
+    X = X.reindex(columns=bundle["feature_names"])
+    defaulted = [col for col in bundle["defaults"] if X[col].isna().any()]
+    for col in defaulted:
+        X[col] = X[col].fillna(bundle["defaults"][col])
+    return X, defaulted
+
+
 def shap_values(bundle: dict, X: pd.DataFrame) -> np.ndarray:
     """Exact TreeSHAP values, shape (n_rows, n_features + 1). Last column is the baseline."""
     model = bundle["model"]
@@ -82,7 +94,8 @@ def _item(name: str, value, contrib: float) -> dict:
     }
 
 
-def explain(bundle: dict, X: pd.DataFrame, top_n: int = 4, top_protective: int = 2) -> list[dict]:
+def explain(bundle: dict, X: pd.DataFrame, top_n: int = 4, top_protective: int = 2,
+            exclude: frozenset = frozenset()) -> list[dict]:
     """Default probability plus reason codes for every row of X."""
     X = prepare(X, bundle)
     proba = bundle["model"].predict_proba(X)[:, 1]
@@ -91,7 +104,7 @@ def explain(bundle: dict, X: pd.DataFrame, top_n: int = 4, top_protective: int =
 
     results = []
     for i in range(len(X)):
-        order = np.argsort(-contribs[i])  # largest risk-increasing first
+        order = [j for j in np.argsort(-contribs[i]) if names[j] not in exclude]  # largest risk first
         row = X.iloc[i]
         risk = [_item(names[j], row.iloc[j], contribs[i, j]) for j in order[:top_n] if contribs[i, j] > 0]
         protective = [_item(names[j], row.iloc[j], contribs[i, j]) for j in order[::-1][:top_protective] if contribs[i, j] < 0]

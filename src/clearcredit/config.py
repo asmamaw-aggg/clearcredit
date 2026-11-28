@@ -23,3 +23,7 @@ VAL_SIZE = 0.2  # share of training data held out for early stopping
 # Experiment tracking
 MLFLOW_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
 EXPERIMENT_NAME = "clearcredit"
+
+# Decision bands on default probability
+APPROVE_BELOW = 0.08        # about the portfolio's average default rate
+DECLINE_AT_OR_ABOVE = 0.20
