@@ -47,7 +47,7 @@ Gender is not a model input. The audit checks outcomes by group anyway, because 
 
 Population Stability Index (PSI) per feature and on the score. On held-out data from the same population the score PSI is 0.0002 with no flagged features. On a simulated shift (weaker external scores, larger loans) it is 0.67 with five features flagged. The shift is an illustrative scenario, not a real finding.
 
-Details: [`docs/model_card.md`](docs/model_card.md)
+Details: [`docs/model_card.md`](docs/model_card.md) and [`docs/architecture.md`](docs/architecture.md)
 
 ## Screenshots
 
