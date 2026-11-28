@@ -19,3 +19,7 @@ SENSITIVE_COL = "CODE_GENDER"  # used only for the fairness audit, not as a mode
 RANDOM_SEED = 42
 TEST_SIZE = 0.2
 VAL_SIZE = 0.2  # share of training data held out for early stopping
+
+# Experiment tracking
+MLFLOW_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
+EXPERIMENT_NAME = "clearcredit"
