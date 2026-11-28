@@ -57,12 +57,19 @@ def _label(name: str) -> str:
     return FEATURE_LABELS.get(name, name.replace("_", " ").lower())
 
 
-def _fmt(value) -> str:
+def _fmt(name: str, value) -> str:
+    """Format a value for humans, depending on what kind of feature it is."""
     if pd.isna(value):
         return "not available"
-    if isinstance(value, (int, float, np.integer, np.floating)):
-        return f"{value:.2f}"
-    return str(value)
+    if isinstance(value, str):
+        return value
+    if name.startswith("DAYS_") and name != "DAYS_EMPLOYED_ANOM":
+        return f"{abs(value):,.0f} days"      # dataset stores these as negative numbers
+    if name.startswith("AMT_"):
+        return f"{value:,.0f}"                # money, with thousands separators
+    if name in ("AGE_YEARS", "YEARS_EMPLOYED"):
+        return f"{value:.1f}"
+    return f"{value:.2f}"
 
 
 def _item(name: str, value, contrib: float) -> dict:
@@ -71,7 +78,7 @@ def _item(name: str, value, contrib: float) -> dict:
         "value": None if pd.isna(value) else (value if isinstance(value, str) else float(value)),
         "impact": round(float(contrib), 4),
         "direction": "increases risk" if contrib > 0 else "decreases risk",
-        "plain_language": f"{_label(name)}: {_fmt(value)}",
+        "plain_language": f"{_label(name)}: {_fmt(name, value)}",
     }
 
 
