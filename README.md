@@ -57,3 +57,112 @@ Details: [`docs/model_card.md`](docs/model_card.md)
 
 ![Fairness audit in the dashboard](docs/assets/dashboard_fairness.png)
 
+
+## API example
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/score -H "Content-Type: application/json" -d '{
+  "applicant_id": "demo-001", "age_years": 34, "annual_income": 180000,
+  "loan_amount": 450000, "annuity": 22000, "goods_price": 400000,
+  "years_employed": 5, "ext_source_1": 0.8, "ext_source_2": 0.8, "ext_source_3": 0.8,
+  "education": "Secondary / secondary special"
+}'
+```
+
+Abbreviated response:
+
+```json
+{
+  "applicant_id": "demo-001",
+  "default_probability": 0.012,
+  "decision": "approve",
+  "reason_codes": [
+    {
+      "feature": "CREDIT_TERM",
+      "impact": 0.2278,
+      "direction": "increases risk",
+      "plain_language": "Repayment as share of loan amount: 0.05"
+    }
+  ]
+}
+```
+
+The full response also lists protective factors, the model version, and how many unsupplied features were filled with typical training values. Interactive docs are at `/docs` when the server is running.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | GET | Liveness check |
+| `/score` | POST | Default probability, decision, reason codes |
+| `/model/info` | GET | Training date, feature count, test metrics |
+
+## Quickstart
+
+Requires Python 3.12.
+
+```bash
+git clone https://github.com/asmamaw-aggg/clearcredit.git
+cd clearcredit
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt        # or requirements-lock.txt for the exact tested versions
+```
+
+Get the data (see [`data/README.md`](data/README.md)), then:
+
+```bash
+python -m src.clearcredit.train        # trains both models, logs to MLflow, saves models/model.joblib
+pytest -q                              # 20 tests, no data needed
+uvicorn src.clearcredit.api.main:app --port 8000
+PYTHONPATH=. streamlit run dashboard/app.py
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+python -m src.clearcredit.monitoring   # drift report
+python -m src.clearcredit.fairness     # fairness audit
+```
+
+With Docker (after training, since the model file is mounted read-only into the container):
+
+```bash
+docker compose up --build
+```
+
+## Project structure
+
+```
+src/clearcredit/
+  config.py        paths, column names, decision bands
+  data.py          loading and stratified split
+  features.py      stateless cleaning and feature engineering
+  train.py         baseline and XGBoost, MLflow tracking, model bundle
+  evaluate.py      ROC-AUC, KS, Brier
+  explain.py       TreeSHAP reason codes
+  monitoring.py    PSI drift detection
+  fairness.py      group-level outcome and error rates
+  api/             FastAPI app and schemas
+dashboard/app.py   Streamlit demo
+tests/             API, explanation, feature, drift and fairness tests
+docs/model_card.md intended use, data, metrics, limitations
+Dockerfile, docker-compose.yml, .github/workflows/ci.yml
+```
+
+## Design decisions
+
+- **XGBoost over a deep model.** The data is tabular, tree models are strong here, and they support exact SHAP values.
+- **No class reweighting.** The 8% default rate is left as is, so predicted probabilities can be read as risk estimates.
+- **Reason codes you can trust.** They come from exact TreeSHAP values and a test checks that they add up to the model's own score.
+- **Honest handling of missing inputs.** The API accepts about 12 fields. Columns that were never missing in training are filled with typical values, and those filled columns are excluded from the reasons and counted in the response.
+- **Gender stays out of the model but is audited.** Outcomes are measured per group, and the trade-off found is reported rather than hidden.
+- **Drift check written by hand.** PSI is about 40 lines and every number is explainable. Missing values and unseen categories count as drift.
+- **Tests need no data.** They train a tiny synthetic model, so CI runs on a clean machine.
+
+## Limitations
+
+- Public data from a different market, with no validation against any real lender's population.
+- Reason codes describe how the model weighs features. They are not causal claims.
+- Fairness covers gender only, with no confidence intervals. The decision thresholds (0.08 and 0.20) are illustrative.
+- Drift monitoring is demonstrated on a simulated shift. There is no live traffic.
+
+## Roadmap
+
+- [ ] Use the bureau and installment tables to improve accuracy
+- [ ] Add climate and rainfall features for agricultural borrowers
+- [ ] Streaming drift checks
+- [ ] Deploy to a cloud environment
