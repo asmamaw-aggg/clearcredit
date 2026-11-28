@@ -1,5 +1,5 @@
 """Train models, track them in MLflow, and save the XGBoost bundle."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import joblib
 import mlflow
@@ -107,7 +107,7 @@ def main() -> None:
         "category_dtypes": dtypes,
         "defaults": defaults,
         "metrics": xgb_metrics,
-        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     c.MODELS_DIR.mkdir(parents=True, exist_ok=True)
     bundle_path = c.MODELS_DIR / "model.joblib"

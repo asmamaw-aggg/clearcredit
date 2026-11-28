@@ -1,5 +1,5 @@
 """Request and response models for the scoring API."""
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,21 +21,21 @@ class Applicant(BaseModel):
         "occupation": "Laborers",
     }})
 
-    applicant_id: Optional[str] = None
+    applicant_id: str | None = None
     age_years: float = Field(..., ge=18, le=100)
     annual_income: float = Field(..., gt=0)
     loan_amount: float = Field(..., gt=0)
     annuity: float = Field(..., gt=0, description="Repayment amount per period")
-    goods_price: Optional[float] = Field(None, gt=0)
-    years_employed: Optional[float] = Field(
+    goods_price: float | None = Field(None, gt=0)
+    years_employed: float | None = Field(
         None, ge=0, le=60, description="Leave empty if employment is not recorded"
     )
-    ext_source_1: Optional[float] = Field(None, ge=0, le=1)
-    ext_source_2: Optional[float] = Field(None, ge=0, le=1)
-    ext_source_3: Optional[float] = Field(None, ge=0, le=1)
-    education: Optional[str] = None
-    income_type: Optional[str] = None
-    occupation: Optional[str] = None
+    ext_source_1: float | None = Field(None, ge=0, le=1)
+    ext_source_2: float | None = Field(None, ge=0, le=1)
+    ext_source_3: float | None = Field(None, ge=0, le=1)
+    education: str | None = None
+    income_type: str | None = None
+    occupation: str | None = None
     extra_features: dict[str, float | str | None] = Field(
         default_factory=dict,
         description="Optional raw dataset columns, e.g. {'FLAG_OWN_CAR': 'Y'}",
@@ -51,7 +51,7 @@ class ReasonCode(BaseModel):
 
 
 class ScoreResponse(BaseModel):
-    applicant_id: Optional[str]
+    applicant_id: str | None
     default_probability: float
     decision: Literal["approve", "manual_review", "decline"]
     reason_codes: list[ReasonCode]
